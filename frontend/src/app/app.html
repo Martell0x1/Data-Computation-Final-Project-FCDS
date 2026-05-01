@@ -1,0 +1,131 @@
+<main class="shell">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Human Activity Classifier</p>
+      <h1>Turn live sensor readings into a predicted activity state.</h1>
+      <p class="lede">
+        Enter the body sensor values, send them to your Flask `/predict` endpoint, and view
+        the model output as a color-coded activity card.
+      </p>
+    </div>
+
+    <div class="result-panel">
+      <p class="result-label">Latest prediction</p>
+
+      @if (predictedVisual(); as visual) {
+        <article
+          class="result-card"
+          [style.--state-color]="visual.color"
+          [style.--state-accent]="visual.accent"
+        >
+          <div class="result-badge" [style.clip-path]="visual.shape">
+            <span>{{ visual.glyph }}</span>
+          </div>
+          <div>
+            <p class="result-state">{{ predictedState() }}</p>
+            <p class="result-text">The model currently classifies the subject in this state.</p>
+          </div>
+        </article>
+      } @else {
+        <article class="result-card result-card--empty">
+          <div class="result-badge result-badge--empty">
+            <span>AI</span>
+          </div>
+          <div>
+            <p class="result-state">No prediction yet</p>
+            <p class="result-text">Submit the form to see the detected human activity.</p>
+          </div>
+        </article>
+      }
+
+      @if (errorMessage()) {
+        <p class="message message--error">{{ errorMessage() }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="workspace">
+    <form class="sensor-form" [formGroup]="predictionForm" (ngSubmit)="submitPrediction()">
+      <div class="form-toolbar">
+        <div>
+          <h2>Sensor Input</h2>
+          <p>All values are sent as numbers in the same structure your backend expects.</p>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="toolbar-actions">
+            <button type="button" class="button button--ghost" (click)="loadSampleData()">
+              Load sample data
+            </button>
+            <button
+              type="button"
+              class="button button--ghost"
+              [disabled]="loadingSamples()"
+              (click)="loadMoreSamplePayloads()"
+            >
+              {{ loadingSamples() ? 'Loading samples...' : 'Load more sample payloads' }}
+            </button>
+            <button type="button" class="button button--ghost" (click)="clearForm()">Clear</button>
+            <button type="submit" class="button button--primary" [disabled]="loading()">
+              {{ loading() ? 'Predicting...' : 'Predict state' }}
+            </button>
+          </div>
+
+          @if (sampleStatus()) {
+            <p class="sample-status">{{ sampleStatus() }}</p>
+          }
+        </div>
+      </div>
+
+      <div class="section-grid">
+        @for (section of sensorSections; track section.title) {
+          <section class="sensor-section">
+            <div class="section-heading">
+              <h3>{{ section.title }}</h3>
+              <p>{{ section.description }}</p>
+            </div>
+
+            <div class="field-grid">
+              @for (field of section.fields; track field.key) {
+                <label class="field">
+                  <span>{{ field.label }}</span>
+                  <input
+                    type="number"
+                    step="any"
+                    [formControlName]="field.key"
+                    [placeholder]="sampleValue(field.key).toString()"
+                  />
+                  @if (predictionForm.controls[field.key].invalid && predictionForm.controls[field.key].touched) {
+                    <small>This value is required.</small>
+                  }
+                </label>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </form>
+
+    <aside class="legend">
+      <div class="legend-header">
+        <h2>State Palette</h2>
+        <p>Each predicted activity gets its own visual identity.</p>
+      </div>
+
+      <div class="legend-grid">
+        @for (state of states; track state[0]) {
+          <article
+            class="legend-card"
+            [style.--state-color]="state[1].color"
+            [style.--state-accent]="state[1].accent"
+          >
+            <div class="legend-badge" [style.clip-path]="state[1].shape">
+              <span>{{ state[1].glyph }}</span>
+            </div>
+            <p>{{ state[0] }}</p>
+          </article>
+        }
+      </div>
+    </aside>
+  </section>
+</main>
